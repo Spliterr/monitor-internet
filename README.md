@@ -81,12 +81,7 @@ O executável sai em `dist/MonitorInternet.exe`.
 
 ### Pelo GitHub Actions
 
-Todo push na `main` compila o projeto num Windows e guarda o `.exe` nos artefatos da execução. Para publicar uma versão nova em Releases, crie uma tag:
-
-```bash
-git tag v1.0.1
-git push origin v1.0.1
-```
+Todo push na `main` compila o projeto num Windows e publica o `.exe` em [Releases](../../releases), na versão que está em `<Version>` no `MonitorInternet.csproj`. Para lançar uma versão nova, aumente esse número (por exemplo `1.0.1`) e faça o push. Se a versão não mudou, a release existente é atualizada com o novo `.exe`.
 
 ## Como funciona
 
