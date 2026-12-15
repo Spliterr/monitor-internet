@@ -19,7 +19,7 @@ namespace MonitorInternet
         readonly Timer timer;
         readonly Icon iconOk, iconDown, iconNone;
 
-        readonly ToolStripMenuItem miPanel, miStartup, miNotify, miLock, miSize, miBg;
+        readonly ToolStripMenuItem miPanel, miStartup, miNotify, miLock, miHoriz, miSize, miBg, miTargets, miSpeed, miCustom;
         int ticks;
 
         public TrayApp()
@@ -42,6 +42,13 @@ namespace MonitorInternet
             });
             miLock = new ToolStripMenuItem("Travar painel (cliques atravessam)", null, (s, e) => panel.SetLocked(!cfg.Locked));
 
+            miHoriz = new ToolStripMenuItem("Lista horizontal", null, (s, e) =>
+            {
+                cfg.Horizontal = !cfg.Horizontal;
+                cfg.Save();
+                panel.UpdateView();
+            });
+
             miSize = new ToolStripMenuItem("Tamanho");
             foreach (int pct in new[] { 75, 100, 125, 150, 175, 200 })
             {
@@ -59,10 +66,46 @@ namespace MonitorInternet
                 miBg.DropDownItems.Add(it);
             }
 
+            miTargets = new ToolStripMenuItem("Endereço testado");
+            foreach (var (label, targets) in new[]
+            {
+                ("Cloudflare + Google (padrão)", "1.1.1.1,8.8.8.8"),
+                ("Cloudflare", "1.1.1.1"),
+                ("Google", "8.8.8.8"),
+                ("Quad9", "9.9.9.9"),
+                ("OpenDNS (Cisco)", "208.67.222.222"),
+                ("AdGuard", "94.140.14.14"),
+            })
+            {
+                var t = targets.Split(',');
+                miTargets.DropDownItems.Add(new ToolStripMenuItem(label + "  —  " + targets.Replace(",", ", "), null,
+                    (s, e) => SetTargets(t)) { Tag = targets });
+            }
+            miCustom = new ToolStripMenuItem("Outro endereço...", null, (s, e) => AskCustomTarget());
+            miTargets.DropDownItems.Add(new ToolStripSeparator());
+            miTargets.DropDownItems.Add(miCustom);
+
+            miSpeed = new ToolStripMenuItem("Velocidade do ping");
+            foreach (int sec in new[] { 1, 2, 3, 5, 10, 30 })
+            {
+                int n = sec;
+                string label = "A cada " + n + (n == 1 ? " segundo" : " segundos") + (n == 3 ? " (padrão)" : "");
+                miSpeed.DropDownItems.Add(new ToolStripMenuItem(label, null, (s, e) =>
+                {
+                    cfg.IntervalSeconds = n;
+                    cfg.Save();
+                    PingNow();
+                }) { Tag = n });
+            }
+
             menu.Items.Add(miPanel);
             menu.Items.Add(miLock);
+            menu.Items.Add(miHoriz);
             menu.Items.Add(miSize);
             menu.Items.Add(miBg);
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(miTargets);
+            menu.Items.Add(miSpeed);
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(miStartup);
             menu.Items.Add(miNotify);
@@ -84,9 +127,17 @@ namespace MonitorInternet
                 miStartup.Checked = Startup.IsEnabled();
                 miNotify.Checked = cfg.Notify;
                 miLock.Checked = cfg.Locked;
+                miHoriz.Checked = cfg.Horizontal;
                 int zoom = (int)Math.Round(cfg.Zoom * 100);
                 foreach (ToolStripMenuItem it in miSize.DropDownItems) it.Checked = (int)it.Tag == zoom;
                 foreach (ToolStripMenuItem it in miBg.DropDownItems) it.Checked = (int)it.Tag == cfg.Background;
+                foreach (ToolStripMenuItem it in miSpeed.DropDownItems) it.Checked = (int)it.Tag == cfg.IntervalSeconds;
+                string current = string.Join(",", cfg.Targets);
+                bool preset = false;
+                foreach (var it in miTargets.DropDownItems.OfType<ToolStripMenuItem>().Where(x => x.Tag is string))
+                    preset |= it.Checked = (string)it.Tag == current;
+                miCustom.Checked = !preset;
+                miCustom.Text = preset ? "Outro endereço..." : "Outro endereço: " + string.Join(", ", cfg.Targets);
             };
 
             tray = new NotifyIcon
@@ -185,6 +236,63 @@ namespace MonitorInternet
             {
                 MessageBox.Show("Não consegui alterar a inicialização:\n" + ex.Message, "Monitor de Internet",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        void SetTargets(string[] targets)
+        {
+            cfg.Targets = targets;
+            cfg.Save();
+            PingNow();
+        }
+
+        /// <summary>Descarta o ping em andamento e testa de novo já, para a troca aparecer na hora.</summary>
+        void PingNow()
+        {
+            foreach (var s in mon.States.Values) { s.Pending = null; s.Next = DateTime.MinValue; }
+            mon.Tick();
+            Refresh();
+        }
+
+        void AskCustomTarget()
+        {
+            using (var f = new Form
+            {
+                Text = "Endereço testado",
+                FormBorderStyle = FormBorderStyle.FixedDialog,
+                StartPosition = FormStartPosition.CenterScreen,
+                MinimizeBox = false,
+                MaximizeBox = false,
+                ShowInTaskbar = false,
+                TopMost = true,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                Padding = new Padding(12),
+            })
+            {
+                var layout = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false };
+                var label = new Label
+                {
+                    Text = "IP ou site para o ping (ex.: 1.1.1.1 ou google.com).\nPara mais de um, separe por vírgula: a conexão só cai se nenhum responder.",
+                    AutoSize = true,
+                };
+                var box = new TextBox { Text = string.Join(", ", cfg.Targets), Width = 360 };
+                var buttons = new FlowLayoutPanel { FlowDirection = FlowDirection.RightToLeft, AutoSize = true, Width = 360 };
+                var ok = new Button { Text = "OK", DialogResult = DialogResult.OK };
+                var cancel = new Button { Text = "Cancelar", DialogResult = DialogResult.Cancel };
+                buttons.Controls.AddRange(new Control[] { cancel, ok });
+                layout.Controls.AddRange(new Control[] { label, box, buttons });
+                f.Controls.Add(layout);
+                f.AcceptButton = ok;
+                f.CancelButton = cancel;
+
+                while (f.ShowDialog() == DialogResult.OK)
+                {
+                    var t = Settings.ParseTargets(box.Text);
+                    if (t != null) { SetTargets(t); return; }
+                    MessageBox.Show(f, "Endereço inválido. Use só IPs ou nomes de site, como 1.1.1.1 ou google.com.",
+                        "Monitor de Internet", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
             }
         }
 

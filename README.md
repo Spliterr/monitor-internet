@@ -24,9 +24,12 @@ O app fica no ícone da bandeja, perto do relógio. A cor do ícone resume o est
 | Opção do menu | O que faz |
 |---|---|
 | Mostrar painel | Liga ou desliga o painel flutuante |
+| Lista horizontal | Mostra as conexões lado a lado, numa linha só, em vez de uma embaixo da outra |
 | Travar painel (cliques atravessam) | Travado, o mouse passa direto pelo painel. Destrave para arrastar (aparece uma borda tracejada) |
 | Tamanho | 75% a 200% |
 | Opacidade do fundo | 0% (só o texto) a 100%. Com o fundo fraco, o texto ganha contorno para ler em cima de qualquer imagem |
+| Endereço testado | Para onde vai o ping: Cloudflare + Google (padrão), Cloudflare, Google, Quad9, OpenDNS, AdGuard, ou **Outro endereço...** para digitar qualquer IP ou site |
+| Velocidade do ping | De quanto em quanto tempo testa: 1, 2, 3 (padrão), 5, 10 ou 30 segundos |
 | Iniciar com o Windows | Abre o app junto com o Windows (chave `Run` do usuário, sem precisar de administrador) |
 | Notificações de queda | Avisa quando uma conexão cai ou volta |
 | Voltar painel para o canto | Reposiciona no canto superior direito da tela principal |
@@ -45,12 +48,13 @@ Ficam em `%APPDATA%\MonitorInternet\config.ini`. Depois de editar, feche e abra 
 
 | Chave | Padrão | Descrição |
 |---|---|---|
-| `Alvos` | `1.1.1.1,8.8.8.8` | IPs testados. A conexão só conta como caída se **nenhum** responder |
+| `Alvos` | `1.1.1.1,8.8.8.8` | IPs ou sites testados. A conexão só conta como caída se **nenhum** responder |
 | `IntervaloSegundos` | `3` | Intervalo entre pings enquanto está tudo bem (1 a 60) |
 | `FalhasParaCair` | `2` | Falhas seguidas antes de marcar como caída, para evitar alarme falso (1 a 10) |
 | `Tamanho` | `100` | Tamanho do painel em % (50 a 300) |
 | `FundoOpacidade` | `90` | Opacidade do fundo em % (0 a 100) |
 | `Travado` | `0` | `1` = cliques atravessam o painel |
+| `Horizontal` | `0` | `1` = conexões lado a lado, `0` = uma embaixo da outra |
 | `MostrarPainel`, `Notificacoes` | `1` | Liga/desliga |
 | `X`, `Y` | | Posição do painel (salva ao arrastar) |
 

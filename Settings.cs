@@ -16,9 +16,25 @@ namespace MonitorInternet
         public float Zoom = 1f;
         public int Background = 90;     // opacidade do fundo do painel, 0 a 100
         public bool Locked = false;     // travado = cliques atravessam o painel
+        public bool Horizontal = false; // conexões lado a lado em vez de uma embaixo da outra
         public bool FirstRun = true;
 
         public const float MinZoom = 0.5f, MaxZoom = 3f;
+
+        /// <summary>
+        /// Lista de IPs ou nomes separada por vírgula, espaço ou ";". Null se vazia ou com algo inválido.
+        /// O texto vai para a linha de comando do ping.exe: só letras, números, "." e "-", e sem "-" no início
+        /// (senão viraria uma opção do ping, como "-t").
+        /// </summary>
+        public static string[] ParseTargets(string text)
+        {
+            var t = (text ?? "").Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            if (t.Length == 0) return null;
+            foreach (var a in t)
+                if (a.StartsWith("-") || a.Length > 253 || !System.Text.RegularExpressions.Regex.IsMatch(a, @"^[A-Za-z0-9.\-]+$"))
+                    return null;
+            return t;
+        }
 
         public static string Folder =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MonitorInternet");
@@ -45,8 +61,8 @@ namespace MonitorInternet
                         case "MostrarPainel": s.ShowPanel = v == "1"; break;
                         case "Notificacoes": s.Notify = v == "1"; break;
                         case "Alvos":
-                            var t = v.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries);
-                            if (t.Length > 0) s.Targets = t;
+                            var t = ParseTargets(v);
+                            if (t != null) s.Targets = t;
                             break;
                         case "IntervaloSegundos":
                             if (int.TryParse(v, out int n) && n >= 1 && n <= 60) s.IntervalSeconds = n;
@@ -59,6 +75,7 @@ namespace MonitorInternet
                             if (int.TryParse(v.TrimEnd('%'), out int b)) s.Background = Math.Max(0, Math.Min(100, b));
                             break;
                         case "Travado": s.Locked = v == "1"; break;
+                        case "Horizontal": s.Horizontal = v == "1"; break;
                         case "FalhasParaCair":
                             if (int.TryParse(v, out int f) && f >= 1 && f <= 10) s.FailuresToDown = f;
                             break;
@@ -87,6 +104,8 @@ namespace MonitorInternet
                     "FundoOpacidade=" + Background,
                     "# 1 = cliques atravessam o painel (destrave pelo menu do icone para mover)",
                     "Travado=" + (Locked ? "1" : "0"),
+                    "# 1 = conexoes lado a lado, 0 = uma embaixo da outra",
+                    "Horizontal=" + (Horizontal ? "1" : "0"),
                     "MostrarPainel=" + (ShowPanel ? "1" : "0"),
                     "Notificacoes=" + (Notify ? "1" : "0"),
                     "X=" + X,

@@ -30,9 +30,9 @@ namespace MonitorInternet
         float scale = 1f;
         Point? dragFrom;
 
-        struct Row { public string Name; public Color Color; public string Text; }
+        struct Row { public string Name; public Color Color; public string Text; public int X, XStatus, Y; }
         List<Row> rows = new List<Row>();
-        int xStatus, rowH, padTop;
+        int rowH, padTop;
 
         static readonly StringFormat Fmt = CreateFormat();
         static StringFormat CreateFormat()
@@ -133,19 +133,44 @@ namespace MonitorInternet
             int pad = S(12), dot = S(12), gap = S(8);
             rowH = S(24);
             padTop = S(8);
-            float nameW = 0, statW = S(40);
+            var nameW = new float[rows.Count];
+            var statW = new float[rows.Count];
             using (var bmp = new Bitmap(1, 1))
             using (var g = Graphics.FromImage(bmp))
             {
                 g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-                foreach (var r in rows)
+                for (int i = 0; i < rows.Count; i++)
                 {
-                    nameW = Math.Max(nameW, g.MeasureString(r.Name, font, 10000, Fmt).Width);
-                    statW = Math.Max(statW, g.MeasureString(r.Text, fontBold, 10000, Fmt).Width);
+                    nameW[i] = g.MeasureString(rows[i].Name, font, 10000, Fmt).Width;
+                    statW[i] = Math.Max(S(40), g.MeasureString(rows[i].Text, fontBold, 10000, Fmt).Width);
                 }
             }
-            xStatus = pad + dot + gap + (int)Math.Ceiling(nameW) + S(12);
-            var size = new Size(xStatus + (int)Math.Ceiling(statW) + pad, padTop * 2 + rowH * rows.Count);
+            Size size;
+            if (cfg.Horizontal)
+            {
+                // cada conexão vira um bloco "● nome  status" lado a lado, numa linha só
+                int x = pad;
+                for (int i = 0; i < rows.Count; i++)
+                {
+                    var r = rows[i];
+                    r.X = x; r.Y = padTop;
+                    r.XStatus = x + dot + gap + (int)Math.Ceiling(nameW[i]) + S(8);
+                    rows[i] = r;
+                    x = r.XStatus + (int)Math.Ceiling(statW[i]) + S(20);
+                }
+                size = new Size(x - S(20) + pad, padTop * 2 + rowH);
+            }
+            else
+            {
+                int xStatus = pad + dot + gap + (int)Math.Ceiling(nameW.Max()) + S(12);
+                for (int i = 0; i < rows.Count; i++)
+                {
+                    var r = rows[i];
+                    r.X = pad; r.XStatus = xStatus; r.Y = padTop + rowH * i;
+                    rows[i] = r;
+                }
+                size = new Size(xStatus + (int)Math.Ceiling(statW.Max()) + pad, padTop * 2 + rowH * rows.Count);
+            }
 
             if (Size != size)
             {
@@ -184,21 +209,19 @@ namespace MonitorInternet
                 }
 
                 bool shadow = alpha < 170; // sem fundo forte, o texto ganha contorno para ler em cima do jogo
-                int pad = S(12), dot = S(12), gap = S(8);
-                int y = padTop;
+                int dot = S(12), gap = S(8);
                 foreach (var r in rows)
                 {
-                    var dotRect = new Rectangle(pad, y + (rowH - dot) / 2, dot, dot);
+                    var dotRect = new Rectangle(r.X, r.Y + (rowH - dot) / 2, dot, dot);
                     if (shadow)
                         using (var b = new SolidBrush(Color.FromArgb(200, 0, 0, 0)))
                             g.FillEllipse(b, Rectangle.Inflate(dotRect, Math.Max(1, S(1.5f)), Math.Max(1, S(1.5f))));
                     using (var b = new SolidBrush(r.Color)) g.FillEllipse(b, dotRect);
 
-                    var nameRect = new RectangleF(pad + dot + gap, y, xStatus - (pad + dot + gap), rowH);
-                    var statRect = new RectangleF(xStatus, y, Width - xStatus, rowH);
+                    var nameRect = new RectangleF(r.X + dot + gap, r.Y, r.XStatus - (r.X + dot + gap), rowH);
+                    var statRect = new RectangleF(r.XStatus, r.Y, Width - r.XStatus, rowH);
                     DrawText(g, r.Name, font, Color.White, nameRect, shadow);
                     DrawText(g, r.Text, fontBold, r.Color, statRect, shadow);
-                    y += rowH;
                 }
             }
             return bmp;
