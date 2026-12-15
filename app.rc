@@ -4,8 +4,8 @@
 1 24 "app.manifest"
 
 1 VERSIONINFO
-FILEVERSION 1,1,0,0
-PRODUCTVERSION 1,1,0,0
+FILEVERSION 1,1,1,0
+PRODUCTVERSION 1,1,1,0
 FILEOS 0x40004
 FILETYPE 0x1
 BEGIN
@@ -15,12 +15,12 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "Diniz Tech Solutions"
       VALUE "FileDescription", "Monitor de Internet"
-      VALUE "FileVersion", "1.1.0"
+      VALUE "FileVersion", "1.1.1"
       VALUE "InternalName", "MonitorInternet"
       VALUE "LegalCopyright", "Felipe Diniz"
       VALUE "OriginalFilename", "MonitorInternet.exe"
       VALUE "ProductName", "Monitor de Internet"
-      VALUE "ProductVersion", "1.1.0"
+      VALUE "ProductVersion", "1.1.1"
     END
   END
   BLOCK "VarFileInfo"

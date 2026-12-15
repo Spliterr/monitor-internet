@@ -8,7 +8,7 @@
     <RootNamespace>MonitorInternet</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>icon.ico</ApplicationIcon>
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
     <Product>Monitor de Internet</Product>
     <Company>Diniz Tech Solutions</Company>
     <Description>Monitor de Internet</Description>

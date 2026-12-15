@@ -345,10 +345,10 @@ namespace MonitorInternet
             Push();
         }
 
-        /// <summary>Garante que o painel inteiro fique dentro de algum monitor.</summary>
+        /// <summary>Garante que o painel inteiro fique dentro de algum monitor (pode ficar por cima da barra de tarefas).</summary>
         public void ClampToScreen()
         {
-            var wa = Screen.FromRectangle(Bounds).WorkingArea;
+            var wa = Screen.FromRectangle(Bounds).Bounds;
             int x = Math.Max(wa.Left, Math.Min(Left, wa.Right - Width));
             int y = Math.Max(wa.Top, Math.Min(Top, wa.Bottom - Height));
             if (x != Left || y != Top) Location = new Point(x, y);
